@@ -681,32 +681,126 @@ function renderCategoryPage(cat) {
   showView('category');
 }
 
-function toggleDarkMode() {
 
-  document.body.classList.toggle('dark-mode');
 
-  // Save preference
-  if (document.body.classList.contains('dark-mode')) {
+/* ---------------------------------------------------------------
+   AUTOMATIC SUNRISE / SUNSET THEME + MANUAL TOGGLE
+---------------------------------------------------------------- */
 
-    localStorage.setItem('theme', 'dark');
+let automaticThemePeriod = null;
+let visitorCoordinates = null;
+let manualThemeOverride = false;
 
+// Fallback if location permission is denied
+function getFallbackTheme() {
+  const hour = new Date().getHours();
+  return (hour >= 7 && hour < 19) ? "light" : "dark";
+}
+
+// Calculate theme using the visitor's actual sunrise and sunset
+function getSunTheme(latitude, longitude) {
+  const now = new Date();
+
+  const sunTimes = SunCalc.getTimes(now, latitude, longitude);
+
+  if (now >= sunTimes.sunrise && now < sunTimes.sunset) {
+    return "light";
+  }
+
+  return "dark";
+}
+
+// Apply a theme
+function applyTheme(theme) {
+  document.body.classList.toggle("dark-mode", theme === "dark");
+}
+
+// Determine theme based on location or fallback
+function updateAutomaticTheme() {
+  let theme;
+
+  if (visitorCoordinates) {
+    theme = getSunTheme(
+      visitorCoordinates.latitude,
+      visitorCoordinates.longitude
+    );
   } else {
-
-    localStorage.setItem('theme', 'light');
+    theme = getFallbackTheme();
   }
+
+  automaticThemePeriod = theme;
+  manualThemeOverride = false;
+
+  applyTheme(theme);
 }
 
-function loadTheme() {
-
-  const savedTheme = localStorage.getItem('theme');
-
-  if (savedTheme === 'dark') {
-
-    document.body.classList.add('dark-mode');
+// Get visitor location
+function getVisitorLocation() {
+  if (!navigator.geolocation) {
+    updateAutomaticTheme();
+    return;
   }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      visitorCoordinates = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      };
+
+      updateAutomaticTheme();
+    },
+
+    () => {
+      // If the visitor declines location access,
+      // use their device's local time instead.
+      updateAutomaticTheme();
+    },
+
+    {
+      timeout: 10000,
+      maximumAge: 3600000
+    }
+  );
 }
 
-// loadTheme();
+// Existing button: manually toggle theme
+function toggleDarkMode() {
+  document.body.classList.toggle("dark-mode");
+  manualThemeOverride = true;
+}
+
+// Automatically recalculate every minute
+setInterval(() => {
+  if (manualThemeOverride) return;
+
+  let theme;
+
+  if (visitorCoordinates) {
+    theme = getSunTheme(
+      visitorCoordinates.latitude,
+      visitorCoordinates.longitude
+    );
+  } else {
+    theme = getFallbackTheme();
+  }
+
+  if (theme !== automaticThemePeriod) {
+    automaticThemePeriod = theme;
+    applyTheme(theme);
+  }
+}, 60000);
+
+// Start the automatic theme
+getVisitorLocation();
+
+// ---------------------------------------------------------------
+// INIT
+// ---------------------------------------------------------------
+
+startWebsite();
+
+
 
 
 // ---------------------------------------------------------------

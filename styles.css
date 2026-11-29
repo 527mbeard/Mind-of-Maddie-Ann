@@ -778,6 +778,7 @@ a span {
 /* Thumbnail placeholder */
 .article-card__image {
   height: 140px;
+  width: 100%;
   background-color: var(--color-bg-tertiary);
   display: flex;
   align-items: center;
@@ -1971,4 +1972,44 @@ body.dark-mode .nav {
   letter-spacing: 0.04em;
   color: var(--color-text-muted);
   margin-top: 10px;
+}
+
+
+/* ============================================================
+   IMAGE SCALING FIX
+   ============================================================ */
+
+/* Featured article image */
+.featured-card__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+/* Main article feed thumbnails */
+.article-card__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+/* Category card images */
+.category-card__image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+/* Article detail page images */
+.article-page__image img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    display: block;
 }
